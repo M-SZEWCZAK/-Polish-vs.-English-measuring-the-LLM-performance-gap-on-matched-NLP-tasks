@@ -52,126 +52,169 @@
 \vspace{4pt}
 
 \begin{abstract}
-  Large Language Models are evaluated mostly in English, but users also work in different languages such as Polish.
-  The proposal of the project consists of building a small and reproducible Polish--English benchmark, evaluating several Large Language Models under identical prompts, and quantifying how much of the observed performance gap is due to model size, prompting and translation quality.
+  Large Language Models (LLMs) are evaluated mostly in English, but users also work in different languages such as Polish.
+  The proposal of the project consists of building a small and reproducible Polish--English benchmark, evaluating several LLMs under identical prompts, and quantifying how much of the observed performance gap is due to model size and translation quality.
 \end{abstract}
 
 \section{Introduction}
-Large language models are typically assessed mainly in English, but their effectiveness in Polish may vary considerably. Examining these differences helps reveal the limitations and weaknesses that multilingual models still face. Our preliminary hypothesis is that LLM performance differs
+Large language models are typically assessed mainly in English (EN), but their effectiveness in Polish (PL) may vary considerably. Examining these differences helps reveal the limitations and weaknesses that multilingual models still face. Our preliminary hypothesis is that LLM performance differs
 between English and Polish, with a general tendency toward
 lower performance on Polish inputs. However, the magnitude
 and direction of this difference may vary across tasks, model
-families, model sizes, and prompting conditions.
-The project fixes four tasks, and a controlled grid of models. This allows a decomposition of the gap rather than only its measurement.
+families, and model sizes.
+The project fixes three tasks, and a controlled grid of models. This allows a decomposition of the gap rather than only its measurement.
 
 We propose the following specific research goals:
 \begin{itemize}
-  \item a Polish--English benchmark covering four tasks, with a documented translation procedure.
+  \item a Polish--English benchmark covering three tasks, with a documented translation procedure.
   \item results for multiple LLMs under matched conditions.
   \item quantitative analysis of the performance gap across
 tasks, model sizes, and model families,
 with additional investigation of tokenization effects where possible.
 \end{itemize}
 
-The concept work of the project are presented in Table~\ref{tab:project_timeline}.
+The project timeline and the responsibilities are presented in Table~\ref{tab:project_timeline}.
 
-\begin{table}[t]
+\begin{table}[!t]
 \centering
 \footnotesize
-\renewcommand{\arraystretch}{1.2}
-\begin{tabular}{p{0.10\columnwidth} p{0.57\columnwidth} p{0.23\columnwidth}}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.24\columnwidth} p{0.55\columnwidth} p{0.13\columnwidth}}
 \hline
-\textbf{Week} & \textbf{Tasks and deliverables} & \textbf{Responsible} \\
+\textbf{Dates} & \textbf{Task} & \textbf{Owner} \\
 \hline
-1 &
-Dataset inspection, model and subset selection, repository setup, and experiment planning. &
-All four persons \\
-
+Week 1 & Metric, statistical-test and answer-extraction rule definition & Emil \\
+16--22.11.2026 & Model and subset selection & Michał \\
+ & Dataset inspection & Patryk \\
+ & Repository setup & Piotr \\
+ & Experiment planning & Emil \\
 \hline
-2 &
-English subset sampling, Polish translation, translation documentation, and exploratory data analysis. &
-Michał, Patryk, Emil \\
-
+Week 2 & English subset sampling & Patryk \\
+23--29.11.2026 & Polish machine translation & Michał \\
+ & Translation documentation & Emil \\
+ & Exploratory data analysis & Patryk \\
 \hline
-3 &
-Translation verification, back-translation checks, evaluation pipeline development, and proof of concept with the first result. &
-Piotr, Patryk \\
-
+Week 3 & Translation verification, MMLU & Michał \\
+30.11-- & Translation verification, GSM8K & Piotr \\
+06.12.2026 & Translation verification, BoolQ & Emil \\
+ & Back-translation checks & Patryk \\
+ & Evaluation pipeline development & Piotr \\
+ & Proof of concept with the first result & Patryk \\
 \hline
-4 &
-Prompt finalization, baseline selection, metric definition, preliminary evaluation, and runtime/memory measurements. &
-Emil, Michał \\
-
+Week 4 & Prompt finalization & Emil \\
+07--13.12.2026 & Baseline selection & Michał \\
+ & Preliminary evaluation & Emil \\
+ & Runtime/memory measurements & Michał \\
 \hline
-5--6 &
-Main experiments across models, languages, and tasks; repeated runs for uncertainty estimation. &
-Patryk, Piotr, Michał \\
-
+Weeks 5--6 & Main experiments, MMLU & Michał \\
+14--27.12.2026 & Main experiments, GSM8K & Piotr \\
+ & Main experiments, BoolQ & Patryk \\
+ & Repeated runs for uncertainty estimation & Patryk \\
 \hline
-7 &
-Statistical analysis, performance comparison, tokenization analysis, error analysis, and limitations. &
-Emil, Piotr \\
-
+Week 7 & Statistical analysis & Emil \\
+28.12.2026-- & Performance comparison & Piotr \\
+03.01.2027 & Tokenization analysis & Emil \\
+ & Error analysis & Piotr \\
+ & Limitations & Emil \\
 \hline
-8 &
-Final report, revised literature review, reproducibility checks, README, and code release. &
-All four persons \\
+Week 8 & Final report & Emil \\
+04--10.01.2027 & Revised literature review & Michał \\
+ & Reproducibility checks & Patryk \\
+ & README & Piotr \\
+ & Code release & Piotr \\
 \hline
 \end{tabular}
-\caption{Project timeline, task allocation, and responsibilities over eight weeks.}
+\caption{Project timeline with calendar dates and one owner per task.}
 \label{tab:project_timeline}
 \end{table}
 
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{2.3cm} p{3.3cm} p{3.1cm} p{1.4cm} p{2.0cm} p{2.9cm}}
+\hline
+\textbf{Work} & \textbf{Model} & \textbf{Task / dataset (split)} & \textbf{Lang.} & \textbf{Metric} & \textbf{Value} \\
+\hline
+BoolQ \shortcite{clark2019boolqexploringsurprisingdifficulty} & BERT-large + MultiNLI, fine-tuned & BoolQ (test) & EN & Acc. & 80.43\% \\
+GSM8K \shortcite{DBLP:journals/corr/abs-2110-14168} & GPT-3 6B + verifier vs.\ 175B fine-tuned & GSM8K (test) & EN & Acc. & 6B + verifier $>$ 30$\times$ larger model \\
+MGSM \shortcite{shi2022languagemodelsmultilingualchainofthought} & PaLM-540B, translate-EN + CoT & MGSM (test) & 10 + EN & Avg.\ acc. & 55.0\% \\
+Okapi \shortcite{lai2023okapiinstructiontunedlargelanguage} & LLaMA-7B + RLHF & translated HellaSwag & 26 & Avg.\ acc. & 49.6\% \\
+Self-Translate \shortcite{etxaniz2023multilinguallanguagemodelsthink} & LLaMA-30B, self-translate vs.\ direct & XStoryCloze, XCOPA, XNLI, PAWS-X, MGSM & multi & Avg.\ acc. & 46.6\% vs.\ 43.1\% \\
+XNLI \shortcite{DBLP:journals/corr/abs-1809-05053} & -- (dataset paper) & XNLI (dev + test) & 15 & -- & -- \\
+PLLuM \shortcite{kocon2025pllum} & PLLuM 8B--70B & -- & PL & -- & -- \\
+Artetxe et al.\ \shortcite{DBLP:journals/corr/abs-2004-04721} & cross-lingual models & XNLI (test) & 15 & Acc.\ gain over SOTA & +4.3 (translate-test), +2.8 (zero-shot) \\
+LLMzSz\L{} \shortcite{jassem2025llmzszl} & Mistral-Large-Instruct-2407 / Bielik-11B-v2.1-Instruct & LLMzSz\L{} exam questions & PL & Acc. & 67.17\% / 57.52\% \\
+Bielik 7B \shortcite{ociepa2025bielik} & Bielik-7B vs.\ Mistral-7B-v0.1 & Open PL LLM Leaderboard, RAG Reader, 5-shot & PL & Score & 88.39 vs.\ 85.39 \\
+Belebele \shortcite{bandarkar2024belebele} & XLM-V (translate-train-all) / GPT-3.5 Turbo (zero-shot) & Belebele & 122 & Avg.\ acc. & 60.2\% / 51.1\% \\
+LEPISZCZE \shortcite{augustyniak2022lepiszcze} & HerBERT-large & NKJP-POS / AspectEmo & PL & Macro-F1 & 96.14\% / 39.44\% \\
+ARC \shortcite{clark2018arc} & DGEM vs.\ random baseline & ARC-Challenge (test) & EN & Acc. & 27.11\% vs.\ 25.02\% \\
+XLT \shortcite{huang-etal-2023-languages} & XLT vs.\ direct prompting & MGSM & multi & Avg.\ acc.\ gain & +8.5 \\
+Liu et al.\ \shortcite{liu-etal-2025-translation} & native vs.\ translate-to-EN prompting & culture-specific tasks & multi & Acc.\ gain & up to +12.4 \\
+Wendler et al.\ \shortcite{wendler-etal-2024-llamas} & Llama-2 family & parallel multilingual text & multi & English-concept prob., layers 12--24 & $>$70\% \\
+MMLU-ProX \shortcite{xuan-etal-2025-mmlu} & state-of-the-art LLMs & MMLU-ProX & 29 & Avg.\ acc. & 68.2\% (high-res.) vs.\ 31.4\% (low-res.) \\
+MMLU \shortcite{hendrycks2021measuring} & GPT-3 175B, few-shot & MMLU (test) & EN & Avg.\ acc. & 43.9\% \\
+Petrov et al.\ \shortcite{petrov2023language} & cl100k\_base tokenizer & FLORES-200 & 200 & Token-length ratio to EN & up to 15$\times$ (Shan) \\
+\hline
+\end{tabular}
+\caption{Published results of the reviewed works, as reported in the cited papers. Acc.\ = accuracy; ``--'' = no single comparable score reported; multi = several languages.}
+\label{tab:sota}
+\end{table*}
+
 \section{State-of-the-Art Papers}
 
+Table~\ref{tab:sota} compares the published results of the reviewed works; the descriptions below are kept short.
+
 \begin{itemize}
-\item BoolQ \cite{clark2019boolqexploringsurprisingdifficulty} evaluates whether a model can answer natural yes/no questions using a supporting passage. It uses approximately 16.000 naturally occurring questions paired with Wikipedia paragraphs. The model receives a question and its passage and predicts either ``yes'' or ``no.'' The best reported result is 80.43\% accuracy, achieved by BERT-large with MultiNLI pre-training, fine-tuned on BoolQ. This dataset will be used as one of the benchmarks in our project.
+\item BoolQ (Boolean Questions) \cite{clark2019boolqexploringsurprisingdifficulty}: about 16,000 naturally occurring yes/no questions paired with Wikipedia paragraphs. The best model is BERT (Bidirectional Encoder Representations from Transformers) pre-trained on the Multi-Genre Natural Language Inference corpus (MultiNLI) and fine-tuned on BoolQ. BoolQ is one of our benchmarks.
 
-\item GSM8K \cite{DBLP:journals/corr/abs-2110-14168} introduces curated dataset of 8.5 thousand high-quality grade school math problems with natural-language solutions. It then proposes to employ training verifiers to improve LMM's multi-step mathematical reasoning. The generator was fine-tuned for 2 epochs. 100 solutions per training problem were then sampled from it. Each solution was labelled as correct or incorrect, based only on the final answer. Then a separate verifier was trained for 1 epoch to rank solutions. Verifiers help achieve better performance than the same LLM with 30x model size and they scale well with additional data.
+\item GSM8K (Grade School Math 8K) \cite{DBLP:journals/corr/abs-2110-14168}: 8.5 thousand grade-school math problems with natural-language solutions; trained verifiers that rank sampled solutions improve the multi-step mathematical reasoning of LLMs.
 
-\item MGSM \cite{shi2022languagemodelsmultilingualchainofthought} evaluates the multilingual mathematical reasoning abilities of Large Language Models. It consists of 250 grade--school math problems from the GSM8K dataset, manually translated into ten diverse languages. The model receives a mathematical question in one of the target languages and generates a numerical answer, either directly or by providing intermediate reasoning steps using chain-of-thought prompting. The best reported result is 55.0\% accuracy, achieved by PaLM-540B using English chain-of-thought reasoning after translating the questions into English.
+\item MGSM (Multilingual Grade School Math) \cite{shi2022languagemodelsmultilingualchainofthought}: 250 GSM8K problems manually translated into ten languages, solved directly or with chain-of-thought (CoT) prompting.
 
-\item Okapi \cite{lai2023okapiinstructiontunedlargelanguage} introduces a framework for instruction-tuning large language models in multiple languages using reinforcement learning from human feedback (RLHF). It covers 26 languages and provides approximately 158.000 instruction examples translated from English. The models are evaluated on their ability to follow instructions and perform knowledge-based and reasoning tasks across different languages. The best reported average result is 49.6\% accuracy on HellaSwag, achieved by the LLaMA-7B model fine-tuned using RLHF.
+%
+\item Okapi \cite{lai2023okapiinstructiontunedlargelanguage}: instruction-tuning of LLMs in 26 languages with reinforcement learning from human feedback (RLHF), using about 158,000 instructions translated from English.
 
-\item Self-Translate \cite{etxaniz2023multilinguallanguagemodelsthink} investigates whether multilingual language models perform better on reasoning tasks when processing inputs in English rather than in their original language. It introduces a method called self-translate, in which the model first translates the input into English using four-shot prompting and then solves the task using the translated text. The approach is evaluated on five multilingual benchmarks: XStoryCloze, XCOPA, XNLI, PAWS-X, and MGSM, covering common-sense reasoning, natural language inference, paraphrase identification, and mathematical reasoning across multiple languages. Experiments are conducted using XGLM models ranging from 564M to 7.5B parameters and LLaMA models ranging from 7B to 30B parameters. The best reported average result is 46.6\% accuracy, achieved by LLaMA-30B using self-translate, compared to 43.1\% with direct inference. The results show that translating inputs into English consistently improves performance across the evaluated models.
+\item Self-Translate \cite{etxaniz2023multilinguallanguagemodelsthink}: the model first translates the input into English with four-shot prompting and then solves the task. It is tested on XStoryCloze, XCOPA, XNLI, PAWS-X and MGSM with XGLM (a family of multilingual generative language models, 564M--7.5B parameters) and LLaMA (7B--30B); translating into English consistently helps.
 
-\item XNLI \cite{DBLP:journals/corr/abs-1809-05053} introduces a cross-lingual natural language inference (NLI) benchmark for evaluating cross-lingual sentence representations. It extends the MultiNLI corpora to 15 languages, including low-resource ones. Consisting of 7500 human-annotated development and test examples in NLI three-way classification format, it makes up a total of 112,500 annotated pairs.
+\item XNLI (Cross-lingual Natural Language Inference) \cite{DBLP:journals/corr/abs-1809-05053}: extends the MultiNLI development and test sets to 15 languages, with 7,500 human-annotated examples per language (112,500 pairs).
 
-\item PLLuM \cite{kocon2025pllum} presents a family of open-source polish foundation models, ranging from 8B to 70B parameters. A 140 billion token polish pretraining corpus was constructed from various texts. Special care was taken to extensively document legal compliance under polish and EU's framework. This model was later used in mObywatel as a virtual assistant.
+\item PLLuM \cite{kocon2025pllum}: open-source Polish foundation models (8B--70B) pre-trained on a 140-billion-token Polish corpus, with documented legal compliance under Polish and EU law; later used as the virtual assistant in mObywatel.
 
-\item Artetxe et al. \cite{DBLP:journals/corr/abs-2004-04721} shows that human and machine translations can introduce subtle artifacts into data, which cross-lingual models are sensitive to. Fine-tuning on back-translated (round-trip translated) text improves performance on translated test improves accuracy in the translate-test setting by about 4.6 points on average. Training on machine-translated text also improved results, by about 2 points in zero-shot setting. Improvements only apply to translated texts. Based on these results, XNLI state of the art was improved by about 4.3 points in translate-test and 2.8 points in zero-shot.
+\item Artetxe et al. \cite{DBLP:journals/corr/abs-2004-04721} show that human and machine translation introduce subtle artifacts to which cross-lingual models are sensitive. Training on back-translated (round-trip translated) data improves accuracy in the translate-test setting by about 4.6 points on average, and training on machine-translated data improves the zero-shot setting by about 2 points; the gains apply only to translated test data.
 
-% Additional papers
+\item LLMzSz\L{} \cite{jassem2025llmzszl}: nearly 19,000 multiple-choice questions from official Polish Central Examination Board exams (154 domains, four exam types), used to compare 38 multilingual and Polish-specific models.
 
-\item LLMzSz\L{} \cite{jassem2025llmzszl} introduces a comprehensive Polish benchmark based on nearly 19,000 multiple-choice questions from official examinations of the Polish Central Examination Board, covering 154 domains and four examination types. The authors evaluate 38 language models using answer likelihood and accuracy to compare multilingual and Polish-specific models. The best result is 67.17\% accuracy, achieved by Mistral-Large-Instruct-2407, followed by Llama-3.1-70B-Instruct with 66.59\%. The smaller Polish-focused Bielik-11B-v2.1-Instruct achieves 57.52\%, demonstrating that language-specific models can remain competitive despite having fewer parameters.
+\item Bielik 7B \cite{ociepa2025bielik}: a Polish model obtained by continued pre-training of Mistral 7B on about 36 billion Polish and English tokens and fine-tuning on over 2.3 million instruction--response pairs, with adaptive learning rate and weighted instruction loss.
 
-\item Bielik 7B \cite{ociepa2025bielik} presents a Polish language model with 7 billion parameters, developed through continued pretraining of Mistral 7B. The model was trained on approximately 36 billion Polish and English tokens and fine-tuned using over 2.3 million instruction-response pairs. The authors introduce adaptive learning rate and weighted instruction loss to improve training. In the Open PL LLM Leaderboard's five-shot evaluation, Bielik achieves a RAG Reader score of 88.39, compared to 85.39 for Mistral-7B-v0.1. The results demonstrate that language-specific adaptation can improve performance on Polish question-answering tasks.
+\item Belebele \cite{bandarkar2024belebele}: a parallel reading-comprehension benchmark in 122 language variants, including Polish and English, with 900 four-option questions per language built on 488 passages from FLORES-200 (a parallel machine-translation evaluation corpus covering 200 languages).
 
-\item Belebele \cite{bandarkar2024belebele} introduces a multilingual reading comprehension benchmark covering 122 language variants, including Polish and English. It contains 900 multiple-choice questions per language, based on 488 passages from FLORES-200, with four possible answers per question. The parallel dataset enables direct comparisons of language model performance across languages. The authors evaluate multilingual and generative language models using zero-shot, and fine-tuning approaches. XLM-V achieves 60.2\% average accuracy across all languages using Translate-Train-All, outperforming GPT-3.5 Turbo, which achieves 51.1\% in zero-shot evaluation.
+\item LEPISZCZE \cite{augustyniak2022lepiszcze}: a Polish NLP benchmark of 13 task--dataset configurations extending KLEJ (Comprehensive List of Language Evaluations, an earlier Polish language-understanding benchmark). It evaluates HerBERT and PolBERT (Polish BERT models) and XLM-RoBERTa; NKJP-POS is part-of-speech tagging on the National Corpus of Polish (NKJP).
 
-\item LEPISZCZE \cite{augustyniak2022lepiszcze} introduces a comprehensive benchmark for Polish natural language processing, extending previous evaluation frameworks such as KLEJ. It includes 13 task-dataset configurations covering sentiment analysis, named entity recognition, part-of-speech tagging, and text classification. Five Transformer model configurations, including HerBERT, PolBERT, and XLM-RoBERTa, are evaluated using optimized fine-tuning procedures. HerBERT-large achieves the best overall average rank of 1.62, with 96.14\% macro-F1 on NKJP-POS and 39.44\% on AspectEmo. The results highlight substantial differences in model performance across Polish NLP tasks.
+\item ARC (AI2 Reasoning Challenge) \cite{clark2018arc}: 7,787 multiple-choice science questions (2,590 Challenge, 5,197 Easy); Challenge questions cannot be answered by two simple baselines. Baselines include BiDAF (Bi-Directional Attention Flow) and DGEM (Decomposed Graph Entailment Model).
 
-\item ARC (AI2 Reasoning Challenge) \cite{clark2018arc} introduces a benchmark designed to evaluate scientific reasoning and question-answering abilities beyond simple information retrieval. It contains 7,787 multiple-choice science questions, divided into 2,590 Challenge and 5,197 Easy questions. The Challenge subset includes 1,172 test questions that cannot be correctly answered by two simple baseline methods. The authors evaluate several reasoning and neural models, including BiDAF and DGEM. The best reported Challenge test result is 27.11\% for DGEM, compared to 25.02\% for the random baseline, demonstrating the difficulty of questions requiring deeper reasoning. ARC-Challenge will be one of the datasets used in our project.
-\item Huang et al. \cite{huang-etal-2023-languages} introduces Cross-Lingual-Thought (XLT) prompting, a strategy that encourages Large Language Models (LLMs) to engage in cross-lingual and logical reasoning by translating or rephrasing prompt queries into English before executing step-by-step reasoning. It is evaluated across arithmetic reasoning, multi-hop reasoning, and multilingual NLP benchmarks in multiple languages, such as MGSM and Native Reasoning datasets. The approach demonstrates consistent performance gains over direct native-language prompting by bridging cross-lingual reasoning gaps and leveraging English-centric knowledge representation, achieving a $+8.5\%$ average accuracy improvement over direct prompting on MGSM.
+\item Huang et al. \cite{huang-etal-2023-languages}: Cross-Lingual-Thought (XLT) prompting, in which the LLM rephrases the query in English before step-by-step reasoning; evaluated on arithmetic, multi-hop reasoning and multilingual NLP benchmarks, including MGSM.
 
-\item Liu et al. \cite{liu-etal-2025-translation} investigates the trade-offs and limitations of translation-based prompting versus native-language prompting, evaluating when English translation helps or hinders task performance. The study evaluates models on standard NLP reasoning tasks as well as culture-specific and socio-linguistic benchmarks across high- and low-resource languages. The results show that while translating to English improves performance on standard NLP tasks for English-centric models, native-language prompting significantly outperforms translation on culture-related tasks requiring deep local context, achieving up to $12.4\%$ higher accuracy than English translation.
+\item Liu et al. \cite{liu-etal-2025-translation}: compares translation-based and native-language prompting; translating into English helps English-centric models on standard NLP tasks, while native-language prompting is better on culture-specific tasks.
 
-\item Wendler et al. \cite{wendler-etal-2024-llamas} applies mechanistic interpretability techniques, specifically the logit lens, to analyze intermediate layer representations of multilingual transformer models like the Llama-2 family during non-English processing. The study tests models on parallel multilingual text inputs across high-, medium-, and low-resource languages. The analysis maps internal model transitions showing a progression from the input language space to an intermediate, English-biased ``concept space,'' and finally decoding into the target language output space, exhibiting greater than $70\%$ probability alignment with English concepts in intermediate layers (layers 12--24).
+\item Wendler et al. \cite{wendler-etal-2024-llamas}: applies the logit lens to Llama-2 and shows that non-English inputs pass through an English-biased ``concept space'' in the intermediate layers before being decoded into the target language.
 
-\item Xuan et al. \cite{xuan-etal-2025-mmlu} introduces MMLU-ProX, a massively multilingual benchmark designed for robust evaluation of reasoning and knowledge across typologically diverse languages using parallel, high-quality questions. The benchmark comprises parallel evaluation sets across 29 diverse languages spanning multiple domains and subjects. The evaluation reveals severe performance degradation in state-of-the-art LLMs on low-resource and non-Western languages, achieving an average accuracy of $68.2\%$ on high-resource splits compared to just $31.4\%$ on low-resource splits such as African languages, representing a performance drop of approximately $36.8\%$.
+\item Xuan et al. \cite{xuan-etal-2025-mmlu}: MMLU-ProX, a parallel reasoning and knowledge benchmark in 29 languages, showing strong degradation on low-resource languages.
 
-\item Hendrycks et al. \cite{hendrycks2021measuring} proposes a massive multitask language understanding test covering 57 tasks, including STEM, humanities, social sciences, law, and ethics, evaluated under zero-shot and few-shot settings to measure a model's extensive world knowledge and problem-solving abilities. The dataset consists of 15,908 total multiple-choice questions collected from online sources, professional practice exams, and university-level materials. The evaluation finds that while the 175B parameter GPT-3 model outperforms random chance with an average accuracy of $43.9\%$, its performance remains subhuman across all tasks, exhibiting lopsided weaknesses in calculation-heavy and value-laden subjects, along with significant model miscalibration.
+\item Hendrycks et al. \cite{hendrycks2021measuring}: MMLU (Massive Multitask Language Understanding), 15,908 multiple-choice questions over 57 subjects; GPT-3 is above chance but subhuman and poorly calibrated.
 
-\item Petrov et al. \cite{petrov2023language} demonstrates how disparities in the treatment of different languages arise systematically at the tokenization stage prior to model invocation, introducing the concept of ``tokenizer parity'' and advocating for multilingually fair subword tokenizers. The approach is evaluated across the FLORES-200 parallel corpus spanning 200 languages using English-centric, multilingual, and byte-level tokenizers. The results show that tokenization lengths for identical semantic content can vary by up to 15 times—such as with the ChatGPT/GPT-4 tokenizer ($\text{cl100k\_base}$) on low-resource languages like Shan relative to English—directly introducing severe economic, latency, and context-length inequalities.
+\item Petrov et al. \cite{petrov2023language}: tokenizers treat languages unequally, so the same content can need many times more tokens in some languages; they propose ``tokenizer parity''.
 \end{itemize}
 
 
-\begin{table*}[t]
+\begin{table*}[!t]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.25}
-\begin{tabular}{p{1.2cm} p{2.5cm} p{2.5cm} p{1.9cm} p{1.7cm} p{2cm} p{2.2cm}}
+\begin{tabular}{p{1.4cm} p{2.3cm} p{2.0cm} p{1.9cm} p{1.5cm} p{3.6cm} p{1.4cm}}
 \hline
 \textbf{Dataset} &
 \textbf{Size} &
@@ -187,66 +230,103 @@ MMLU
 & Multiple-choice answers (4 options)
 & Some subjects contain many questions (more than 1500), but most have much less (up to 200)
 & MIT licence
-& Public dataset
-& READY + TRANSLATION TO COLLECT \\
+& HF: \texttt{cais/mmlu}
+& READY \\
 
 GSM8K
-& 7,473 train records and 1,319 validation records
+& 7,473 train records and 1,319 test records
 & Numeric answers
 & Not applicable
 & MIT licence
-& Public dataset
-& READY + TRANSLATION TO COLLECT \\
-
-
-ARC-Challenge
-& 2,590 questions (1,119 train, 299 validation, 1,172 test)
-& Multiple-choice answers (one correct option)
-& Not applicable (no semantic class labels)
-& CC BY-SA 4.0
-& Public dataset
-& READY + TRANSLATION TO COLLECT \\
-
+& HF: \texttt{openai/gsm8k}
+& READY \\
 
 BoolQ
-& 9,427 train records and 3,270 validation records
+& 9,427 train records and 3,270 validation records (no public labelled test split)
 & Question, Paragraph, Answer
 & Majority of True label, 62.31\%
 & CC-BY-SA-3.0
-& Public dataset
-& READY + TRANSLATION TO COLLECT \\
+& HF: \texttt{google/boolq}
+& READY \\
+\hline
+
+MMLU-PL
+& 500 items from the test split, stratified by subject
+& As in MMLU
+& As in the sampled MMLU items
+& CC BY-SA 3.0
+& MT with MADLAD-400-7B (HF: \texttt{google/madlad400-7b-mt}), checked by a second LLM; all flagged items translated manually by Michał; ready by 06.12.2026
+& TO COLLECT \\
+
+GSM8K-PL
+& 500 items from the test split
+& As in GSM8K
+& Not applicable
+& CC BY-SA 3.0
+& As MMLU-PL; flagged items translated manually by Piotr; ready by 06.12.2026
+& TO COLLECT \\
+
+BoolQ-PL
+& 500 items from the validation split
+& As in BoolQ
+& As in the sampled BoolQ items
+& CC BY-SA 3.0
+& As MMLU-PL; flagged items translated manually by Emil; ready by 06.12.2026
+& TO COLLECT \\
 
 \hline
 \end{tabular}
-\caption{Overview of the datasets.}
+\caption{Overview of the datasets: the English sources (top) and our Polish translated subsets (bottom). HF = Hugging Face Hub dataset or model identifier; MT = machine translation.}
 \label{tab:datasets}
 \end{table*}
 \section{Benchmarks}
-As shown in Table~\ref{tab:datasets}, we consider four popular English benchmarks for our study. The original English datasets are publicly available -- READY, while Polish translations are TO COLLECT. Table~\ref{tab:datasets} also lists the licences under which the benchmarks are distributed. The BoolQ dataset does not contain any personal information, as its answers are based on Wikipedia paragraphs \cite{clark2019boolqexploringsurprisingdifficulty}. The GSM8K dataset is made up of grade school math questions and it does not contain any personal informations \cite{DBLP:journals/corr/abs-2110-14168}. Similarly, the ARC-Challenge and MMLU datasets are test questions \& answers, hence they do not contain personal information.
+As shown in Table~\ref{tab:datasets}, we consider three popular English benchmarks for our study. The original English datasets are publicly available -- READY, while Polish translations are TO COLLECT. Table~\ref{tab:datasets} also lists the licences under which the benchmarks are distributed and the exact source of each dataset. The BoolQ dataset does not contain any personal information, as its answers are based on Wikipedia paragraphs \cite{clark2019boolqexploringsurprisingdifficulty}. The GSM8K dataset is made up of grade school math questions and it does not contain any personal information \cite{DBLP:journals/corr/abs-2110-14168}. The MMLU dataset consists of test questions \& answers, but some of them concern named real persons (e.g.\ in history and law). We therefore do not assume the absence of personal data: the sampled MMLU items are screened for person names, and every such item is checked manually to confirm that it concerns only public or historical figures and contains no private personal data.
+
+Our Polish translations are released under the CC BY-SA 3.0 licence: BoolQ is distributed under the ShareAlike licence CC BY-SA 3.0, so its translation must carry the same licence, and the MIT licence of MMLU and GSM8K allows this provided the original copyright notice is kept. The translation model MADLAD-400-7B is released under the Apache 2.0 licence, which allows redistribution of its output. The licences of the six evaluated models are listed in Table~\ref{tab:models}; all of them are open-weight models run locally.
 
 \section{Approach and research methodology}
 
 
 \subsection*{Tasks and data}
-The study uses subsets of four benchmarks: MMLU, GSM8K, ARC-Challenge and BoolQ. Fixed random samples are selected (initially estimating 500) from their official test splits, with stratification by subject for MMLU. English samples are translated into Polish while preserving the original dataset structure.
+The study uses subsets of three benchmarks: MMLU, GSM8K and BoolQ. Fixed random samples of 500 items are selected from the official test splits of MMLU and GSM8K and from the validation split of BoolQ, which has no public labelled test split; for MMLU the sample is stratified by subject. English samples are translated into Polish while preserving the original dataset structure.
 
 \subsection*{Translation procedure}
-Machine translation is used to create one Polish version of
-each selected dataset subset. Automatic checks verify the
+Machine translation with MADLAD-400-7B is used to create one Polish version of
+each selected dataset subset, following the same standardized procedure for all benchmarks.
+A second LLM then checks every translated item against its English source, and all items it marks as wrong are translated manually by the team member responsible for that benchmark (Table~\ref{tab:datasets}). Automatic checks verify the
 preservation of answer options, numbers, units, and text
-completeness. A randomly selected sample is reviewed by team members.
+completeness.
 Translation settings and decisions are documented.
 Potential translation errors are considered when interpreting
 the results and are discussed as a limitation of the study.
 
-\subsection*{Models and prompting}
-The evaluation covers instruction-tuned open-weight models from multiple families, including different model sizes and a Polish-focused model such as Bielik. A commercial model may also be included.
+\subsection*{Models and evaluation protocol}
+The evaluation covers six instruction-tuned open-weight models from three families, each in two sizes (Table~\ref{tab:models}): Qwen3 (1.7B, 4B), Gemma~3 (1B, 4B) and the Polish-focused Bielik v3 (1.5B, 4.5B).
 
-Models are evaluated using zero-shot prompting. Answers are evaluated using exact match.
-We consider two prompt conditions: English data with an English
-instruction, and Polish data with a
-Polish instruction. The question is identical across conditions; only the
-language of the question changes. Decoding is greedy, so results are deterministic; uncertainty is estimated
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{4.5cm} l l}
+\hline
+\textbf{Model (HF identifier)} & \textbf{Size} & \textbf{Licence} \\
+\hline
+\url{Qwen/Qwen3-1.7B} & 1.7B & Apache 2.0 \\
+\url{Qwen/Qwen3-4B} & 4B & Apache 2.0 \\
+\url{google/gemma-3-1b-it} & 1B & Gemma ToU \\
+\url{google/gemma-3-4b-it} & 4B & Gemma ToU \\
+\url{speakleash/Bielik-1.5B-v3.0-Instruct} & 1.5B & Apache 2.0 \\
+\url{speakleash/Bielik-4.5B-v3.0-Instruct} & 4.5B & Apache 2.0 \\
+\hline
+\end{tabular}
+\caption{Evaluated models: three families $\times$ two sizes, all instruction-tuned versions. ToU = Terms of Use.}
+\label{tab:models}
+\end{table}
+
+Models are evaluated using zero-shot prompting. Each item is evaluated in its English version and in its complete Polish translation, in which the instruction and the data are translated together. The question is identical across conditions; only the
+language of the question changes.
+Answers are evaluated using exact match, following the standard evaluation protocol of each benchmark: for MMLU the predicted option letter (A--D) is compared with the gold letter; for GSM8K the final numeric answer is extracted, normalised (thousands separators and units removed) and compared with the reference number; for BoolQ the predicted yes/no answer (\emph{tak}/\emph{nie} in Polish) is compared with the gold label. Outputs from which no answer can be extracted are counted as incorrect.
+Decoding is greedy, so results are deterministic; uncertainty is estimated
 with paired bootstrap confidence intervals over items.
 
 \subsection*{Metrics and analysis}
@@ -259,31 +339,31 @@ with paired bootstrap confidence intervals over items.
               minimum height=11mm, text width=2.8cm},
   arr/.style={-{Stealth}, thick},
   node distance=8mm]
-\node[box] (a) {English benchmarks\\MMLU, GSM8K,\\ARC-C, BoolQ};
+\node[box] (a) {English benchmarks\\MMLU, GSM8K,\\BoolQ};
 \node[box, right=of a] (b) {Fixed random sample\\500 items per task};
 \node[box, right=of b] (c) {Machine translation\\EN $\rightarrow$ PL};
 \node[box, right=of c] (d) {Quality checks\\automatic, manual,\\back-translation};
-\node[box, below=of d] (e) {Run LLMs\\6 models,\\2 prompt conditions};
+\node[box, below=of d] (e) {Run LLMs\\6 models,\\EN and PL};
 \node[box, left=of e] (f) {Answer extraction\\and exact match};
 \node[box, left=of f] (g) {Accuracy EN / PL,\\gap $\Delta$, 95\% CI};
 \node[box, left=of g] (h) {Analysis: gap\\decomposition,\\tokenization, errors};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
 \draw[arr] (d)--(e); \draw[arr] (e)--(f); \draw[arr] (f)--(g); \draw[arr] (g)--(h);
 \end{tikzpicture}
-\caption{Experimental pipeline. The same 500 items per task are evaluated in English and in their Polish translation, so every comparison is paired.}
+\caption{Experimental pipeline. The same 500 items per task are evaluated in English and in their Polish translation, so every comparison is paired. CI = confidence interval.}
 \label{fig:pipeline}
 \end{figure*}
 The main metric is the accuracy gap between English and Polish:
 \[
 \Delta = \text{Acc}_{EN} - \text{Acc}_{PL}.
 \]
-Results are analysed using 95\% confidence intervals and statistical significance tests. To decompose the gap, we compare $\Delta$ across tasks, across model families,
+Results are reported with 95\% confidence intervals (CIs) from the paired bootstrap over items, and the statistical significance of each $\Delta$ is tested with McNemar's test on the paired per-item correct/incorrect outcomes. To decompose the gap, we compare $\Delta$ across tasks, across model families,
 and across model sizes within the same family, which shows how much of the gap
 depends on each factor. To estimate the effect of translation quality, we
 compute $\Delta$ separately on items that passed manual and back-translation
 review and on items flagged as problematic; the part of the gap that remains
 on the clean items is attributed to language-specific difficulty. Additional analyses examine differences across tasks and model sizes, and the relationship
-between tokenization and model performance, for models supporting tokenizer access. We compare the accuracies to a baseline model in order to compare the accuracy results with a random guess.  Potential effects
+between tokenization and model performance, for models supporting tokenizer access. As baselines we use the random-guess chance level: 25\% for MMLU (four options) and 50\% for BoolQ (two classes; the majority class covers 62.31\% of the data), and 0\% for GSM8K, whose answers are open numbers.  Potential effects
 of translation errors are considered when interpreting the results. A manual error analysis investigates cases where models answer correctly in English but incorrectly in Polish.
 
 
@@ -292,20 +372,33 @@ Figure~\ref{fig:pipeline} shows the pipeline. Metrics and analyses are fixed
 before any results are available.
 Success deliverables:
 \begin{enumerate}
-\item A released benchmark of 4 tasks $\times$ 500 items in English and Polish, with documented and verified translation.
+\item A released benchmark of 3 tasks $\times$ 500 items in English and Polish, with documented and verified translation.
 \item Evaluation of 6 instruction-tuned LLMs under matched conditions.
 \item A quantitative decomposition of the gap with confidence intervals, and error analyses.
 \end{enumerate}
 
 \section{Contribution table and declaration of LLM use}
-The contribution for the project proposal are as follows:
-\begin{itemize}
-\item Piotr: $\approx$ 5 hours, describing the 5 papers and the GSM8K dataset
-\item Emil: $\approx$ 8 hours, describing the 4 papers and BoolQ Dataset, the introduction, methodology and project timetable paragraph.
-\item Patryk: $\approx$ 4 hours, describing the 5 papers  and ARC Dataset
-\item Michał: $\approx$ 5 hours, describing the 5 papers and the MMLU dataset
-\end{itemize}
+The contributions to the project proposal are summarised in Table~\ref{tab:contrib}.
 
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.15\columnwidth} p{0.50\columnwidth} p{0.14\columnwidth} p{0.11\columnwidth}}
+\hline
+\textbf{Member} & \textbf{Tasks} & \textbf{Papers described} & \textbf{Hours} \\
+\hline
+Piotr & State-of-the-art papers; GSM8K dataset & 5 & $\approx$ 5 \\
+Emil & State-of-the-art papers; BoolQ dataset; introduction, methodology and project timetable & 4 & $\approx$ 8 \\
+Patryk & State-of-the-art papers; previously considered ARC dataset & 5 & $\approx$ 4 \\
+Michał & State-of-the-art papers; MMLU dataset & 5 & $\approx$ 5 \\
+\hline
+\end{tabular}
+\caption{Contribution of each team member to the project proposal.}
+\label{tab:contrib}
+\end{table}
+
+The LLM used in this project is Claude Sonnet 5.5.
 The use of LLMs is limited to the following tasks:
 \begin{itemize}
     \item Obtaining an initial overview of the project.
