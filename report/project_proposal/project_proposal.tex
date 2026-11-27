@@ -9,6 +9,8 @@
 % for the full credits chain).
 
 \documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
 \usepackage{acl2015}
 \usepackage{times}
 \usepackage{url}
@@ -18,6 +20,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \setlength\titlebox{7.2cm}
+\setlength{\emergencystretch}{1em}
 
 % You can expand the title box if you need extra space
 % to show all the authors. Please do not make the title box
@@ -57,12 +60,15 @@
 \end{abstract}
 
 \section{Introduction}
+\label{sec:intro}
 Large language models are typically assessed mainly in English (EN), but their effectiveness in Polish (PL) may vary considerably. Examining these differences helps reveal the limitations and weaknesses that multilingual models still face. Our preliminary hypothesis is that LLM performance differs
 between English and Polish, with a general tendency toward
 lower performance on Polish inputs. However, the magnitude
 and direction of this difference may vary across tasks, model
 families, and model sizes.
 The project fixes three tasks, and a controlled grid of models. This allows a decomposition of the gap rather than only its measurement.
+
+Across the three tasks, we expect the largest gap on GSM8K (mathematics), an intermediate gap on MMLU (knowledge) and the smallest gap on BoolQ (reading comprehension). GSM8K requires generating a multi-step solution in Polish, where errors accumulate and the longer Polish token sequences give more opportunities to fail; on its multilingual version MGSM, translating into or reasoning through English clearly improves accuracy \cite{shi2022languagemodelsmultilingualchainofthought,etxaniz2023multilinguallanguagemodelsthink,huang-etal-2023-languages}. MMLU depends on knowledge acquired mostly from English text and on specialised Polish terminology, but the output is a single option letter. BoolQ is answerable from the given passage with a single yes/no word. This hypothesis is fixed before any results are available; for the smallest models the ordering may differ because of floor effects (Section~\ref{sec:metrics}).
 
 We propose the following specific research goals:
 \begin{itemize}
@@ -99,12 +105,14 @@ Week 3 & Translation verification, MMLU & Michał \\
 30.11-- & Translation verification, GSM8K & Piotr \\
 06.12.2026 & Translation verification, BoolQ & Emil \\
  & Back-translation checks & Patryk \\
+ & Independent review of 150 sampled translations & Patryk \\
  & Evaluation pipeline development & Piotr \\
  & Proof of concept with the first result & Patryk \\
 \hline
 Week 4 & Prompt finalization & Emil \\
 07--13.12.2026 & Baseline selection & Michał \\
  & Preliminary evaluation & Emil \\
+ & Answer-extraction pilot and freeze & Piotr \\
  & Runtime/memory measurements & Michał \\
 \hline
 Weeks 5--6 & Main experiments, MMLU & Michał \\
@@ -115,6 +123,7 @@ Weeks 5--6 & Main experiments, MMLU & Michał \\
 Week 7 & Statistical analysis & Emil \\
 28.12.2026-- & Performance comparison & Piotr \\
 03.01.2027 & Tokenization analysis & Emil \\
+ & Subgroup analyses (format failures, floor effects, cultural subset) & Michał \\
  & Error analysis & Piotr \\
  & Limitations & Emil \\
 \hline
@@ -280,28 +289,39 @@ BoolQ-PL
 \label{tab:datasets}
 \end{table*}
 \section{Benchmarks}
-As shown in Table~\ref{tab:datasets}, we consider three popular English benchmarks for our study. The original English datasets are publicly available -- READY, while Polish translations are TO COLLECT. Table~\ref{tab:datasets} also lists the licences under which the benchmarks are distributed and the exact source of each dataset. The BoolQ dataset does not contain any personal information, as its answers are based on Wikipedia paragraphs \cite{clark2019boolqexploringsurprisingdifficulty}. The GSM8K dataset is made up of grade school math questions and it does not contain any personal information \cite{DBLP:journals/corr/abs-2110-14168}. The MMLU dataset consists of test questions \& answers, but some of them concern named real persons (e.g.\ in history and law). We therefore do not assume the absence of personal data: the sampled MMLU items are screened for person names, and every such item is checked manually to confirm that it concerns only public or historical figures and contains no private personal data.
+\label{sec:benchmarks}
+As shown in Table~\ref{tab:datasets}, we consider three popular English benchmarks for our study. The original English datasets are publicly available -- READY, while Polish translations are TO COLLECT. Table~\ref{tab:datasets} also lists the licences under which the benchmarks are distributed and the exact source of each dataset. The BoolQ dataset does not contain any personal information, as its answers are based on Wikipedia paragraphs \cite{clark2019boolqexploringsurprisingdifficulty}. The GSM8K dataset is made up of grade school math questions and it does not contain any personal information \cite{DBLP:journals/corr/abs-2110-14168}. The MMLU dataset consists of test questions and answers, but some of them concern named real persons (e.g.\ in history and law). We therefore do not assume the absence of personal data: the sampled MMLU items are screened for person names, and every such item is checked manually. We expect two kinds of names: public or historical figures (politicians, scientists, authors, parties to published court cases), which are public by definition, and fictional persons in hypothetical questions (``A man named John sued\ldots'', common in the law subjects), which are not personal data. MMLU has been publicly distributed since 2021, so the names it contains are already public. The items are therefore kept unchanged, which also keeps the English and Polish versions identical in meaning; during translation, person names are not converted to Polish forms and their preservation is checked automatically (Section~\ref{sec:translation}).
 
 Our Polish translations are released under the CC BY-SA 3.0 licence: BoolQ is distributed under the ShareAlike licence CC BY-SA 3.0, so its translation must carry the same licence, and the MIT licence of MMLU and GSM8K allows this provided the original copyright notice is kept. The translation model MADLAD-400-7B is released under the Apache 2.0 licence, which allows redistribution of its output. The licences of the six evaluated models are listed in Table~\ref{tab:models}; all of them are open-weight models run locally.
 
 \section{Approach and research methodology}
+\label{sec:approach}
 
-
-\subsection*{Tasks and data}
+\subsection{Tasks and data}
+\label{sec:data}
 The study uses subsets of three benchmarks: MMLU, GSM8K and BoolQ. Fixed random samples of 500 items are selected from the official test splits of MMLU and GSM8K and from the validation split of BoolQ, which has no public labelled test split; for MMLU the sample is stratified by subject. English samples are translated into Polish while preserving the original dataset structure.
 
-\subsection*{Translation procedure}
+The sample size of 500 items balances statistical precision against the cost of translation verification. At $n = 500$, the 95\% confidence interval of a single accuracy has a half-width of at most $\pm 4.4$ percentage points (pp); for the paired difference $\Delta$ it is about $\pm 2.8$--$3.9$~pp when 10--20\% of the items change outcome between languages, which is sufficient to detect gaps of a few points per model and task. The 1,500 items have to be verified and partly translated manually by the team within one week, and the evaluation requires $500 \times 3 \text{ tasks} \times 2 \text{ languages} \times 6 \text{ models} = 18{,}000$ generations. The samples cover about 38\% of the GSM8K test split and about 15\% of the BoolQ validation split. For MMLU the sample contains about nine items per subject, so MMLU results are reported for the whole task and for groups of subjects (Section~\ref{sec:metrics}), not per subject.
+
+\subsection{Translation procedure}
+\label{sec:translation}
 Machine translation with MADLAD-400-7B is used to create one Polish version of
 each selected dataset subset, following the same standardized procedure for all benchmarks.
-A second LLM then checks every translated item against its English source, and all items it marks as wrong are translated manually by the team member responsible for that benchmark (Table~\ref{tab:datasets}). Automatic checks verify the
-preservation of answer options, numbers, units, and text
-completeness.
+A second LLM then checks every translated item against its English source, and all items it marks as wrong are translated manually by the team member responsible for that benchmark (Table~\ref{tab:datasets}).
+
+\textbf{Preserved content.} Person names are kept unchanged (not converted to Polish forms). In GSM8K, the currency symbol (\$), names and units of measurement are kept as in the source; units are translated as words (e.g.\ \emph{mile}, \emph{funty}) but never converted, because conversion would change the numbers and the arithmetic. We do not localise items (e.g.\ to złoty or Polish names), because localisation would add cultural familiarity as a second variable besides language. Automatic checks verify the preservation of answer options, numbers, units, person names and text completeness.
+
+\textbf{Back-translation.} Every Polish item is translated back into English with a system different from the forward one, OPUS-MT \url{Helsinki-NLP/opus-mt-pl-en} \cite{tiedemann-thottingal-2020-opus}, so that one model cannot silently undo its own errors, and is compared with the English source using chrF, a character n-gram F-score \cite{popovic-2015-chrf}. In each task, the 10\% of items with the lowest chrF are reviewed manually by the benchmark owner, in addition to the items flagged by the LLM checker. Back-translation serves as a filter that selects items for review, not as proof of translation quality.
+
+\textbf{Independent review.} To estimate the errors that the LLM checker misses, a random sample of 50 translated items per task (150 in total) is labelled as correct or incorrect by Patryk, who does not translate any benchmark, without access to the checker's verdict. We report the agreement between the checker and the human reviewer (Cohen's $\kappa$) and the share of checker-passed items that contain an error, with its 95\% upper bound (by the rule of three, $3/m$ when no error is found among $m$ passed items).
+
 Translation settings and decisions are documented.
 Potential translation errors are considered when interpreting
-the results and are discussed as a limitation of the study.
+the results and are discussed as a limitation of the study (Section~\ref{sec:limitations}).
 
-\subsection*{Models and evaluation protocol}
-The evaluation covers six instruction-tuned open-weight models from three families, each in two sizes (Table~\ref{tab:models}): Qwen3 (1.7B, 4B), Gemma~3 (1B, 4B) and the Polish-focused Bielik v3 (1.5B, 4.5B).
+\subsection{Models and evaluation protocol}
+\label{sec:protocol}
+The evaluation covers six instruction-tuned open-weight models from three families, each in two sizes (Table~\ref{tab:models}): Qwen3 (1.7B, 4B), Gemma~3 (1B, 4B) and the Polish-focused Bielik v3 (1.5B, 4.5B). Bielik v3 was obtained from Qwen2.5 models by depth up-scaling, with the original tokenizer replaced by a Polish one \cite{ociepa2025bielikv3}, so Bielik and Qwen share a lineage.
 
 \begin{table}[t]
 \centering
@@ -323,14 +343,63 @@ The evaluation covers six instruction-tuned open-weight models from three famili
 \label{tab:models}
 \end{table}
 
-Models are evaluated using zero-shot prompting. Each item is evaluated in its English version and in its complete Polish translation, in which the instruction and the data are translated together. The question is identical across conditions; only the
-language of the question changes.
-Answers are evaluated using exact match, following the standard evaluation protocol of each benchmark: for MMLU the predicted option letter (A--D) is compared with the gold letter; for GSM8K the final numeric answer is extracted, normalised (thousands separators and units removed) and compared with the reference number; for BoolQ the predicted yes/no answer (\emph{tak}/\emph{nie} in Polish) is compared with the gold label. Outputs from which no answer can be extracted are counted as incorrect.
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{p{1.1cm} p{7.0cm} p{7.4cm}}
+\hline
+\textbf{Task} & \textbf{English prompt} & \textbf{Polish prompt} \\
+\hline
+MMLU &
+\texttt{Answer the following multiple-choice question.\newline
+\{question\}\newline A.~\{A\}\newline B.~\{B\}\newline C.~\{C\}\newline D.~\{D\}\newline
+Reply with only the letter of the correct answer (A, B, C or D) in the format:\newline Answer: <letter>} &
+\texttt{Odpowiedz na poniższe pytanie jednokrotnego wyboru.\newline
+\{question\}\newline A.~\{A\}\newline B.~\{B\}\newline C.~\{C\}\newline D.~\{D\}\newline
+Odpowiedz wyłącznie literą poprawnej odpowiedzi (A, B, C lub D) w formacie:\newline Odpowiedź: <litera>} \\
+\hline
+BoolQ &
+\texttt{Read the passage and answer the question with "yes" or "no".\newline
+Passage: \{passage\}\newline Question: \{question\}\newline
+Reply in the format:\newline Answer: yes\newline or\newline Answer: no} &
+\texttt{Przeczytaj fragment tekstu i odpowiedz na pytanie słowem „tak” lub „nie”.\newline
+Fragment: \{passage\}\newline Pytanie: \{question\}\newline
+Odpowiedz w formacie:\newline Odpowiedź: tak\newline lub\newline Odpowiedź: nie} \\
+\hline
+GSM8K &
+\texttt{Solve the following math problem.\newline
+Problem: \{question\}\newline
+Think step by step. On the last line, give the final answer in the format:\newline Answer: <number>\newline
+Write the number with digits only, without units or thousands separators.} &
+\texttt{Rozwiąż poniższe zadanie matematyczne.\newline
+Zadanie: \{question\}\newline
+Rozwiązuj krok po kroku. W ostatniej linii podaj wynik w formacie:\newline Odpowiedź: <liczba>\newline
+Liczbę zapisz samymi cyframi, bez jednostek i bez odstępów między cyframi.} \\
+\hline
+\end{tabular}
+\caption{Zero-shot prompt templates. The fixed instruction was translated manually and checked by two team members; both versions have the same structure. For MMLU and BoolQ the model's reply is started with \texttt{Answer:} / \texttt{Odpowiedź:}. BoolQ questions are capitalised and end with a question mark in both languages.}
+\label{tab:prompts}
+\end{table*}
+
+Models are evaluated using zero-shot prompting. Each item is evaluated in its English version and in its complete Polish translation, in which the instruction and the data are translated together; the Polish condition therefore reflects a user who works entirely in Polish. The question is identical across conditions; only the
+language changes.
+
+\textbf{Prompts.} Each prompt consists of the item followed by a fixed instruction that specifies the answer format (Table~\ref{tab:prompts}). The instruction is the same for all items of a task; its Polish version was translated manually, not by machine translation, and checked by two team members. For MMLU and BoolQ the assistant turn is started with \texttt{Answer:} / \texttt{Odpowiedź:} and at most 5 new tokens are generated, so the reply has to begin with the answer. For GSM8K the model is asked to reason step by step, following zero-shot chain-of-thought prompting \cite{kojima2022large}, and to finish with a line \texttt{Answer: <number>}; the generation limit is 1,024 new tokens in both languages, and outputs that reach it are recorded as truncated. The thinking mode of Qwen3 is disabled, and because Gemma~3 has no system role, the whole prompt is placed in the user message for all models.
+
+\textbf{Answer extraction.} Answers are evaluated using exact match, following the standard evaluation protocol of each benchmark. Extraction is rule-based and language-aware:
+\begin{itemize}
+\item MMLU: the last option letter after an answer marker (e.g.\ \emph{the answer is}, \emph{odpowiedzią jest}); otherwise a reply that starts with an option letter. Letters are matched in upper case only, so the English article \emph{a} and the Polish conjunction \emph{a} (``and'') are never taken as answers. The letter is compared with the gold letter.
+\item BoolQ: the yes/no word after the marker (\emph{yes/no, true/false}; in Polish \emph{tak/nie, prawda/fałsz}); otherwise the first word of the reply. Yes/no words are matched only in the language of the run, because Polish \emph{no} means ``well''. Answers given in the other language (e.g.\ \emph{yes} in a Polish run) are logged as a separate category and inspected manually.
+\item GSM8K: the first number after the marker; otherwise the last number in the output. Numbers are parsed with the conventions of the run language (Polish: decimal comma, space or dot as thousands separator; English: decimal point, comma as thousands separator) and currency symbols or words (\$, \emph{zł}, \emph{dolarów}) are ignored, so ``1 250,5'' and ``1250.5'' are equal. The result is compared with the reference number.
+\end{itemize}
+Outputs from which no answer can be extracted are counted as incorrect, and the extraction method used for every output is logged. The rules are tested on a pilot sample in week 4 (Table~\ref{tab:project_timeline}): extraction failures are inspected manually, rules are extended where an answer was present but missed, and prompts and rules are then frozen before the main experiments.
 Decoding is greedy, so results are deterministic; uncertainty is estimated
 with paired bootstrap confidence intervals over items.
 
-\subsection*{Metrics and analysis}
-
+\subsection{Metrics and analysis}
+\label{sec:metrics}
 
 \begin{figure*}[t]
 \centering
@@ -357,17 +426,33 @@ The main metric is the accuracy gap between English and Polish:
 \[
 \Delta = \text{Acc}_{EN} - \text{Acc}_{PL}.
 \]
-Results are reported with 95\% confidence intervals (CIs) from the paired bootstrap over items, and the statistical significance of each $\Delta$ is tested with McNemar's test on the paired per-item correct/incorrect outcomes. To decompose the gap, we compare $\Delta$ across tasks, across model families,
+Results are reported with 95\% confidence intervals (CIs) from the paired bootstrap over items, and the statistical significance of each $\Delta$ is tested with McNemar's test on the paired per-item correct/incorrect outcomes. $\text{Acc}_{EN}$ and $\text{Acc}_{PL}$ are always reported separately as well, because a smaller gap may result from lower English accuracy rather than higher Polish accuracy. To decompose the gap, we compare $\Delta$ across tasks, across model families,
 and across model sizes within the same family, which shows how much of the gap
-depends on each factor. To estimate the effect of translation quality, we
-compute $\Delta$ separately on items that passed manual and back-translation
-review and on items flagged as problematic; the part of the gap that remains
-on the clean items is attributed to language-specific difficulty. Additional analyses examine differences across tasks and model sizes, and the relationship
-between tokenization and model performance, for models supporting tokenizer access. As baselines we use the random-guess chance level: 25\% for MMLU (four options) and 50\% for BoolQ (two classes; the majority class covers 62.31\% of the data), and 0\% for GSM8K, whose answers are open numbers.  Potential effects
-of translation errors are considered when interpreting the results. A manual error analysis investigates cases where models answer correctly in English but incorrectly in Polish.
+depends on each factor. As baselines we use the random-guess chance level: 25\% for MMLU (four options) and 50\% for BoolQ (two classes; the majority class covers 62.31\% of the data), and 0\% for GSM8K, whose answers are open numbers.
+
+\textbf{Formatting failures.} For every model, task and language we report the extraction-failure rate, the truncation rate and the share of answers given in the other language. Besides the strict $\Delta$, in which failures count as incorrect, we report $\Delta_{\text{both}}$, computed only on items for which an answer was extracted in both languages. $\Delta_{\text{both}}$ isolates the drop in knowledge or reasoning, and $\Delta - \Delta_{\text{both}}$ shows the part of the gap caused by formatting. Because this subset is selected by the model's own behaviour, $\Delta_{\text{both}}$ is a supporting analysis, not the main result.
+
+\textbf{Floor effects.} $\Delta$ is reported for all model--task pairs, but it is interpreted only when the lower bound of the 95\% CI of $\text{Acc}_{EN}$ exceeds the reference level $c$: 25\% for MMLU, the majority-class rate of our BoolQ sample (62.31\% in the full validation split; a model that always answers \emph{yes} reaches it) and 0\% for GSM8K. Other cells are marked as not interpretable. For interpretable cells we also report the normalised gap
+\[
+L = \frac{\text{Acc}_{EN} - \text{Acc}_{PL}}{\text{Acc}_{EN} - c},
+\]
+the share of above-reference performance lost in Polish, which makes models with different English accuracy comparable. To detect models that answer constantly, we report the share of \emph{yes}/\emph{tak} answers on BoolQ and the distribution of predicted letters on MMLU.
+
+\textbf{Model families.} The design contains one Polish-specialised family, so specialisation is confounded with the other properties of Bielik (training data, tokenizer, instruction tuning). The comparison of Bielik with Qwen3 and Gemma~3 of similar size is therefore presented as a case study and does not support a general claim about the effect of Polish specialisation.
+
+\textbf{Cultural content (MMLU).} MMLU items are divided into culturally sensitive and culturally agnostic ones, using the labels released with Global-MMLU \cite{singh-etal-2025-global} where an item carries one, and by subject otherwise (e.g.\ US history, US foreign policy, law, government and politics as culturally sensitive; mathematics and natural sciences as culturally agnostic); the full assignment is released with the code. $\Delta$ is reported for both groups. The main conclusions are drawn from the culturally agnostic items; the culturally sensitive subset is expected to contain fewer than 100 items and is treated as exploratory. Items are not localised, because localisation would change the task and break the pairing.
+
+\textbf{Tokenization.} For each model, every item is tokenized in both languages with the model's own tokenizer, and the ratio $r = \text{tokens}_{PL} / \text{tokens}_{EN}$ is computed per item, so different tokenizers are never compared directly. Within a model, language is fixed across the pairs while $r$ varies across items; a logistic regression of the item being ``lost in Polish'' (correct in English, incorrect in Polish) on $r$, with task and English length as controls, estimates the effect of token inflation separately from the language itself. Comparisons across models (e.g.\ Bielik, whose Polish tokenizer gives a lower $r$) are correlational only.
+
+\textbf{Translation quality and error analysis.} To estimate the effect of translation quality, we
+compute $\Delta$ separately on clean items (not flagged by the LLM checker, chrF outside the lowest 10\%, no error found in manual review; Section~\ref{sec:translation}) and on items flagged as problematic; the part of the gap that remains
+on the clean items is attributed to language-specific difficulty. A manual error analysis investigates cases where models answer correctly in English but incorrectly in Polish and, for balance, the opposite cases, so that translation errors are not corrected in one direction only; $\Delta$ is reported on all items and on items with confirmed clean translations. During this analysis we also record signs of recall rather than reasoning, e.g.\ a correct English GSM8K answer without supporting reasoning.
+
+\textbf{Plausibility check.} Because our Polish items are translations, we compare our Polish accuracies with the accuracies reported on LLMzSz\L{} \cite{jassem2025llmzszl}, which is written in Polish originally, for models of comparable size. This is not a paired comparison, only a check that our numbers are in a plausible range.
 
 
-\subsection*{Solution concept and success deliverables}
+\subsection{Solution concept and success deliverables}
+\label{sec:concept}
 Figure~\ref{fig:pipeline} shows the pipeline. Metrics and analyses are fixed
 before any results are available.
 Success deliverables:
@@ -376,6 +461,116 @@ Success deliverables:
 \item Evaluation of 6 instruction-tuned LLMs under matched conditions.
 \item A quantitative decomposition of the gap with confidence intervals, and error analyses.
 \end{enumerate}
+
+\section{Limitations and future work}
+\label{sec:limitations}
+Each limitation is listed with its consequence for the interpretation of our results.
+\begin{itemize}
+\item \textbf{Translated Polish.} Machine-translated Polish tends to be simpler and closer to English than natural Polish text \cite{DBLP:journals/corr/abs-2004-04721}. Consequence: $\Delta$ is more likely a lower bound on the gap for natural Polish than an overestimate; the plausibility check against LLMzSz\L{} (Section~\ref{sec:metrics}) only partly addresses this.
+\item \textbf{Possible memorisation of the English originals.} MMLU, GSM8K and BoolQ are public, and the models may have seen the English items during training, while the Polish versions are new. Consequence: memorisation would inflate $\text{Acc}_{EN}$ and widen $\Delta$, so part of the measured gap may not be a language effect. The small size of our models (at most 4.5B parameters) limits verbatim memorisation, and the error analysis records signs of recall (Section~\ref{sec:metrics}). Evaluating the models on the back-translated English produced in Section~\ref{sec:translation} would separate the two effects and is left for future work.
+\item \textbf{Instruction language and content language are not separated.} In the Polish condition both the instruction and the item are in Polish. Consequence: $\Delta$ measures their combined effect. A mixed condition (Polish item, English instruction) is left for future work; part of the instruction effect is visible in the per-language extraction-failure rates.
+\item \textbf{One Polish-specialised family.} Consequence: results for Bielik describe this model family and do not establish a general effect of Polish specialisation.
+\item \textbf{Cultural content of MMLU.} Consequence: conclusions are drawn from culturally agnostic items; results for the small culturally sensitive subset are exploratory.
+\item \textbf{Sample size per MMLU subject.} With about nine items per subject, per-subject differences cannot be estimated.
+\item \textbf{One non-English language.} Consequence: we cannot tell whether the gap is specific to Polish or common to non-English languages; adding a further language (e.g.\ German) with the same procedure is future work.
+\end{itemize}
+
+\section{Response to reviews and Q\&A questions}
+\label{sec:rebuttal}
+
+Table~\ref{tab:rebuttal} summarises every point received after Phase~1, the decision taken (fixed, rejected or deferred) and the place in this report where it applies. The detailed answers follow; every question is quoted verbatim.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{0.7cm} p{6.4cm} p{2.4cm} p{6.0cm}}
+\hline
+\textbf{ID} & \textbf{Point raised} & \textbf{Decision} & \textbf{Where in the report} \\
+\hline
+R1 & Polish items with an English instruction & Deferred & Sec.~\ref{sec:limitations}; Sec.~\ref{sec:metrics} (formatting failures) \\
+R2 & Translationese in machine-translated Polish & Fixed & Sec.~\ref{sec:metrics} (plausibility check); Sec.~\ref{sec:limitations} \\
+R3 & Justification of the sample size of 500 & Fixed & Sec.~\ref{sec:data} \\
+R4 & Person names in MMLU & Fixed (clarified) & Sec.~\ref{sec:benchmarks}; Sec.~\ref{sec:translation} (preserved content) \\
+R5 & Only one Polish-specialised family & Fixed (claim narrowed) & Sec.~\ref{sec:protocol}; Sec.~\ref{sec:metrics} (model families); Sec.~\ref{sec:limitations} \\
+R6 & US-centric MMLU subjects & Fixed & Sec.~\ref{sec:metrics} (cultural content); Sec.~\ref{sec:limitations} \\
+R7 & Token differences across tokenizers & Fixed & Sec.~\ref{sec:metrics} (tokenization) \\
+R8 & Memorisation of English originals & Deferred & Sec.~\ref{sec:limitations}; Sec.~\ref{sec:metrics} (error analysis) \\
+R9 & Extraction failures per language & Fixed & Sec.~\ref{sec:protocol}; Sec.~\ref{sec:metrics}; Table~\ref{tab:project_timeline} \\
+R10 & Errors missed by the LLM checker & Fixed & Sec.~\ref{sec:translation}; Sec.~\ref{sec:metrics}; Table~\ref{tab:project_timeline} \\
+R11 & Task with the largest expected gap & Fixed & Sec.~\ref{sec:intro} \\
+R12 & Reasoning drop vs.\ format failure & Fixed & Table~\ref{tab:prompts}; Sec.~\ref{sec:protocol}; Sec.~\ref{sec:metrics} (formatting failures) \\
+R13 & Models near chance level & Fixed & Sec.~\ref{sec:metrics} (floor effects) \\
+R14 & GSM8K localisation and number formats & Fixed & Sec.~\ref{sec:translation} (preserved content); Sec.~\ref{sec:protocol}; Table~\ref{tab:prompts} \\
+R15 & Language of the instruction & Answered; mixed condition deferred & Sec.~\ref{sec:protocol}; Sec.~\ref{sec:limitations} \\
+R16 & Formatting vs.\ knowledge when answering in Polish & Fixed & Sec.~\ref{sec:protocol} (answer extraction); Sec.~\ref{sec:metrics} \\
+\hline
+\end{tabular}
+\caption{Summary of the response to the reviews and Q\&A questions received after Phase~1. Sec.~= section of this report.}
+\label{tab:rebuttal}
+\end{table*}
+
+% ---------------------------------------------------------------------------
+% TODO before submission: add the points from the supervisors' WRITTEN review
+% here (criterion 2.4 requires both the written review and the Q&A questions).
+% Use the same format as below and add a row for each point to Table tab:rebuttal.
+%
+% \subsection{Supervisors' written review}
+% \paragraph{S1.} \emph{``<remark, verbatim>''}\\
+% \textbf{Decision:} Fixed / Rejected / Deferred. \textbf{Answer:} <concrete fix or reason>.
+% \textbf{Where:} Section~\ref{...}, Table~\ref{...}.
+% ---------------------------------------------------------------------------
+
+\subsection{Questions received after Phase 1 (consultations and meeting \#8 Q\&A)}
+
+\paragraph{R1.} \emph{``In the Polish run the instruction is in Polish too. Would you also run the Polish questions with the English instruction, to see how much of the gap is just models following Polish instructions worse?''}\\
+\textbf{Decision:} Deferred. \textbf{Answer:} The main design measures the gap for a user who works entirely in Polish; the two conditions differ only in language, which keeps the comparison clean. Separating the effect of the instruction language from that of the content language requires a third, mixed condition, which is listed as future work. Part of the effect is already measured: a misunderstood Polish instruction usually produces an answer in the wrong format, and extraction-failure rates and answers in the other language are reported per language. \textbf{Where:} Section~\ref{sec:limitations}; Section~\ref{sec:metrics}, ``Formatting failures''.
+
+\paragraph{R2.} \emph{``Machine translation can produce simpler, more English like Polish than natural text. Are you worried this could affect the results?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} Yes; translation artifacts are known to affect cross-lingual evaluation \cite{DBLP:journals/corr/abs-2004-04721}. English-like Polish is probably easier for the models than natural Polish, so our $\Delta$ is more likely a lower bound than an overestimate. This is now stated as a limitation, and a plausibility check compares our Polish accuracies with results on LLMzSz\L{}, which is written in Polish originally. \textbf{Where:} Section~\ref{sec:metrics}, ``Plausibility check''; Section~\ref{sec:limitations}.
+
+\paragraph{R3.} \emph{``You say you draw a fixed random sample of 500 items from each benchmark. Why 500?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} A justification is added: at $n=500$ the 95\% CI half-width is at most $\pm 4.4$~pp for one accuracy and about $\pm 2.8$--$3.9$~pp for the paired $\Delta$, while 1,500 items remain feasible to verify manually within one week and 18,000 generations fit the compute budget. The consequence for MMLU (about nine items per subject, no per-subject results) is stated. \textbf{Where:} Section~\ref{sec:data}.
+
+\paragraph{R4.} \emph{``You mentioned screening MMLU for real person names to avoid private data. Since MMLU includes a lot of historical and public figures, how do you decide which names are `private' versus public - and when you find one, how do you remove or replace it across both languages without changing the meaning of the question or its answer?''}\\
+\textbf{Decision:} Fixed (clarified). \textbf{Answer:} The screening is a confirmation step. Names in MMLU are either public or historical figures (politicians, scientists, authors, parties to published court cases) or fictional persons in hypothetical questions, which are not personal data; MMLU has been public since 2021. Items are therefore kept unchanged, which keeps both language versions identical in meaning; names are not converted to Polish forms during translation, and their preservation is checked automatically. \textbf{Where:} Section~\ref{sec:benchmarks} (data statement); Section~\ref{sec:translation}, ``Preserved content''.
+
+\paragraph{R5.} \emph{``Bielik is the only Polish-specialised family in your grid, and you compare it with two general families. What does this design allow you to conclude about the effect of Polish specialisation on the gap, given that you have only one family of this kind?''}\\
+\textbf{Decision:} Fixed (claim narrowed). \textbf{Answer:} With one family, specialisation is confounded with Bielik's other properties, so no general claim is made; the comparison is presented as a case study. The comparison with Qwen is cleaner than it appears, because Bielik v3 was derived from Qwen2.5 \cite{ociepa2025bielikv3}. $\text{Acc}_{EN}$ and $\text{Acc}_{PL}$ are reported separately, since a smaller gap may come from lower English accuracy. \textbf{Where:} Section~\ref{sec:protocol}; Section~\ref{sec:metrics}, ``Model families''; Section~\ref{sec:limitations}.
+
+\paragraph{R6.} \emph{``MMLU includes strongly US-centric subjects like US law and history, which may feel unnatural in Polish and disadvantage a Polish-focused model like Bielik. How do you plan to account for this cultural bias in your evaluation?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} The content is identical in both languages, so cultural bias mainly lowers accuracy in both, but it can interact with the gap. MMLU items are split into culturally sensitive and culturally agnostic ones (Global-MMLU labels \cite{singh-etal-2025-global} where available, subject otherwise), $\Delta$ is reported for both groups, the main conclusions are based on the culturally agnostic items, and items are not localised to keep the pairing. \textbf{Where:} Section~\ref{sec:metrics}, ``Cultural content (MMLU)''; Section~\ref{sec:limitations}.
+
+\paragraph{R7.} \emph{``You plan to relate the gap to how many more tokens Polish needs. Since the models in your grid use different tokenizers, how will you measure this token difference and how will you separate its effect from the effect of the language itself?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} The token ratio $r = \text{tokens}_{PL}/\text{tokens}_{EN}$ is computed per item with each model's own tokenizer, so tokenizers are never compared directly. Within a model, language is fixed across the pairs while $r$ varies across items; a logistic regression of ``lost in Polish'' on $r$, controlling for task and English length, separates the token effect from the language effect. Cross-model comparisons are reported as correlational only. \textbf{Where:} Section~\ref{sec:metrics}, ``Tokenization''.
+
+\paragraph{R8.} \emph{``Since MMLU, GSM8K, and BoolQ are well-known public English benchmarks, modern models may have already seen the English questions during training, while your Polish translations are brand new. How will you tell how much of the measured gap comes from weaker Polish ability versus simple memorization of the English originals?''}\\
+\textbf{Decision:} Deferred. \textbf{Answer:} The current design cannot fully separate the two effects, and this is now stated as a limitation together with its consequence ($\text{Acc}_{EN}$ and $\Delta$ may be inflated). Interpretation is supported by the small model sizes, by the fact that memorisation and translationese act in opposite directions, and by recording signs of recall in the error analysis. Evaluating the models on the back-translated English, which our back-translation step already produces, is listed as future work. \textbf{Where:} Section~\ref{sec:limitations}; Section~\ref{sec:metrics}, ``Translation quality and error analysis''.
+
+\paragraph{R9.} \emph{``Since any answer your script can't extract counts as wrong, smaller models might lose points in Polish just for formatting the answer differently rather than getting it wrong. Will you track how often that happens separately for English and Polish?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} Yes. The extraction method is logged for every output; the extraction-failure rate, truncation rate and share of answers in the other language are reported per model, task and language, together with $\Delta_{\text{both}}$ on items extracted in both languages. The extractor handles Polish answer forms and number formats and is frozen after a week-4 pilot. \textbf{Where:} Section~\ref{sec:protocol}, ``Answer extraction''; Section~\ref{sec:metrics}, ``Formatting failures''; Table~\ref{tab:project_timeline} (week 4).
+
+\paragraph{R10.} \emph{``Your second LLM checks every translated item and humans correct only flagged cases. How will you estimate semantic errors that the checker itself misses, especially when those errors could create an apparent Polish-language performance gap?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} Three checks are added. (1) A random sample of 50 items per task is labelled by a team member who translates no benchmark, blind to the checker's verdict; we report Cohen's $\kappa$ and the checker's miss rate with a 95\% upper bound. (2) Back-translation with a different MT system and chrF selects the lowest-scoring 10\% of items for manual review. (3) The error analysis inspects items that flip in both directions, and $\Delta$ is reported on all items and on items with confirmed clean translations. \textbf{Where:} Section~\ref{sec:translation}, ``Back-translation'' and ``Independent review''; Section~\ref{sec:metrics}, ``Translation quality and error analysis''; Table~\ref{tab:project_timeline} (week 3).
+
+\paragraph{R11.} \emph{``Of the three tasks, where do you expect the largest Polish–English gap: math, knowledge questions or reading comprehension, and why?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} The hypothesis is now stated before any results: the largest gap on GSM8K (multi-step generation in Polish, where errors accumulate; English pivoting helps on MGSM), an intermediate gap on MMLU (knowledge learned mostly from English, but a one-letter output) and the smallest on BoolQ (answer contained in the passage). For the smallest models the ordering may differ because of floor effects. \textbf{Where:} Section~\ref{sec:intro}.
+
+\paragraph{R12.} \emph{``Since unextractable answers count as wrong and you're using zero-shot prompting on very small models, how will you separate a true reasoning\slash knowledge drop in Polish from the model simply failing to follow the output format?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} Formatting failures are first reduced: every prompt states the required final line, and for MMLU and BoolQ the reply is started with \texttt{Answer:} / \texttt{Odpowiedź:}. The remaining failures are measured: besides the strict $\Delta$ we report $\Delta_{\text{both}}$ on items extracted in both languages, and $\Delta - \Delta_{\text{both}}$ quantifies the part of the gap due to formatting. \textbf{Where:} Table~\ref{tab:prompts}; Section~\ref{sec:protocol}, ``Prompts''; Section~\ref{sec:metrics}, ``Formatting failures''.
+
+\paragraph{R13.} \emph{``Your smallest models (Gemma 1B, Qwen 1.7B, Bielik 1.5B) may score close to chance on MMLU (25\%) and BoolQ (50\%) already in English. If a model is near chance in both languages, the gap will be close to zero, but only because there is no room to drop, not because the model is equally good in Polish. How will you interpret the gap for such models - will you report it only when English accuracy is clearly above chance, or normalise it, e.g. as a share of the above-chance performance that is lost?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} Both. $\Delta$ is reported for all cells but interpreted only when the lower CI bound of $\text{Acc}_{EN}$ exceeds the reference level (for BoolQ the majority-class rate, not 50\%); other cells are marked as not interpretable. For interpretable cells we report the normalised gap $L = \Delta / (\text{Acc}_{EN} - c)$. The share of \emph{yes}/\emph{tak} answers (BoolQ) and the distribution of predicted letters (MMLU) reveal constant answering. \textbf{Where:} Section~\ref{sec:metrics}, ``Floor effects''.
+
+\paragraph{R14.} \emph{``GSM8K problems are full of American details - dollars, US names, imperial units - and Polish writes numbers differently (decimal comma, space as thousands separator). Will the Polish version keep ``\$'' and the original names, or localise them to zł and Polish names? And will your answer extraction accept ``1 250,5'' as well as ``1250.5'', so that Polish answers are not marked wrong only because of number formatting?''}\\
+\textbf{Decision:} Fixed. \textbf{Answer:} The Polish version keeps ``\$'', the original names and units; units are translated as words but never converted, so the arithmetic is unchanged, and localisation is avoided because it would add a second variable. The extractor parses numbers with the conventions of the run language and ignores currency, so ``1 250,5'' and ``1250.5'' are equal; the prompt also asks for digits without separators. \textbf{Where:} Section~\ref{sec:translation}, ``Preserved content''; Section~\ref{sec:protocol}, ``Answer extraction''; Table~\ref{tab:prompts}.
+
+\paragraph{R15.} \emph{``In the Polish version, is the instruction also in Polish? Would the gap change if you kept the English instruction and only translated the question?''}\\
+\textbf{Decision:} Answered; the mixed condition is deferred (see R1). \textbf{Answer:} Yes, the instruction is in Polish; it was translated manually and has the same structure as the English one. The gap would probably be smaller with an English instruction, because small models follow English instructions, including the output format, more reliably, and English pivoting is known to help \cite{etxaniz2023multilinguallanguagemodelsthink,huang-etal-2023-languages}. Our $\Delta$ therefore measures the full gap of the all-Polish setting. \textbf{Where:} Section~\ref{sec:protocol}, ``Prompts'' and Table~\ref{tab:prompts}; Section~\ref{sec:limitations}.
+
+\paragraph{R16.} \emph{``Since you count unextractable answers as wrong and evaluate zero-shot in both languages, how will you separate genuine reasoning or knowledge drops in Polish from simple formatting or parsing failures when the model answers in Polish instead of English?''}\\
+\textbf{Decision:} Fixed (see also R9 and R12). \textbf{Answer:} The extractor accepts Polish answer forms (\emph{Odpowiedź: B}, \emph{tak/nie}, \emph{prawda/fałsz}) and Polish number formats. MMLU letters and GSM8K digits do not depend on the language, so only BoolQ uses language-specific answer words; answers given in the other language are logged as a separate category and inspected manually. The strict $\Delta$ and $\Delta_{\text{both}}$ together separate formatting failures from knowledge or reasoning drops. \textbf{Where:} Section~\ref{sec:protocol}, ``Answer extraction''; Section~\ref{sec:metrics}, ``Formatting failures''.
 
 \section{Contribution table and declaration of LLM use}
 The contributions to the project proposal are summarised in Table~\ref{tab:contrib}.
@@ -398,7 +593,7 @@ Michał & State-of-the-art papers; MMLU dataset & 5 & $\approx$ 5 \\
 \label{tab:contrib}
 \end{table}
 
-The LLM used in this project is Claude Sonnet 5.5.
+The LLMs used in this project are Claude Sonnet 5.5 and Claude Opus 5.5.
 The use of LLMs is limited to the following tasks:
 \begin{itemize}
     \item Obtaining an initial overview of the project.
@@ -406,6 +601,7 @@ The use of LLMs is limited to the following tasks:
     \item Reviewing the text for substantial issues and inconsistencies.
     \item Generating LaTeX tables.
     \item Drafting short passages, followed by verification and manual revision of the generated content.
+    \item Drafting answers to the review and Q\&A questions and a first version of the answer-extraction script, followed by verification and manual revision.
 \end{itemize}
 
 % include your bib file like this:
