@@ -1,0 +1,40 @@
+{
+  "machine": "kaggle-t4",
+  "collected_at": "2026-11-29T20:37:46+00:00",
+  "python": "3.13.16",
+  "os": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "memory_gb": 31.3,
+  "gpu": [
+    {
+      "name": "Tesla T4",
+      "memory_gb": 14.6
+    },
+    {
+      "name": "Tesla T4",
+      "memory_gb": 14.6
+    }
+  ],
+  "packages": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "bitsandbytes": "0.50.2"
+  },
+  "translation": {
+    "model": "google/madlad400-7b-mt",
+    "revision": "1ff63ce7ddd571a69d45cad9672c553428419671",
+    "quantization": "4-bit NF4, float16 compute",
+    "batch_size": 4,
+    "max_input_tokens": 256,
+    "max_new_tokens": 128,
+    "decoding": "greedy",
+    "unit": "sentence"
+  },
+  "dataset": {
+    "id": "cais/mmlu",
+    "config": "all",
+    "split": "test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "seed": 42,
+    "n": 500
+  }
+}
