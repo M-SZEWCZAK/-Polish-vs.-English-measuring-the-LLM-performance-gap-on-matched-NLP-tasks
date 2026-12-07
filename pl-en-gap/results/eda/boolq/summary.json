@@ -140,5 +140,13 @@
     },
     "belebele_answer_format": "4 options (chance 25%)",
     "boolq_answer_format": "yes/no"
-  }
+  },
+  "manual_fixes_applied": [
+    "boolq-00633 question",
+    "boolq-00666 question",
+    "boolq-01072 passage",
+    "boolq-01259 question",
+    "boolq-01327 question",
+    "boolq-01667 question"
+  ]
 }

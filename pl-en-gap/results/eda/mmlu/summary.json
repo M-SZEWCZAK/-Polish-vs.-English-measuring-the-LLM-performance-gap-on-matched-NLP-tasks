@@ -160,7 +160,7 @@
         "items": 500,
         "options_words_mean": 26.764,
         "question_words_mean": 45.032,
-        "pl_en_char_ratio_mean": NaN
+        "pl_en_char_ratio_mean": null
       },
       {
         "dataset": "MMLU sample PL (machine translation)",
@@ -174,7 +174,7 @@
         "items": 900,
         "options_words_mean": 16.771,
         "question_words_mean": 12.854,
-        "pl_en_char_ratio_mean": NaN
+        "pl_en_char_ratio_mean": null
       },
       {
         "dataset": "Belebele PL (human translation)",
@@ -193,7 +193,59 @@
     "belebele_choices_format": "4 options (chance 25%)",
     "mmlu_choices_format": "4 options (A-D, chance 25%)"
   },
+  "label_options_fixed": [
+    "mmlu-00053",
+    "mmlu-00058",
+    "mmlu-06912",
+    "mmlu-06916",
+    "mmlu-06924",
+    "mmlu-06939",
+    "mmlu-08565",
+    "mmlu-08645",
+    "mmlu-08666",
+    "mmlu-08669",
+    "mmlu-08689",
+    "mmlu-08701",
+    "mmlu-08727",
+    "mmlu-08751",
+    "mmlu-08785",
+    "mmlu-08786",
+    "mmlu-08797",
+    "mmlu-08808",
+    "mmlu-08830",
+    "mmlu-08834",
+    "mmlu-08835",
+    "mmlu-08837",
+    "mmlu-08856",
+    "mmlu-08883",
+    "mmlu-08900",
+    "mmlu-08928",
+    "mmlu-08935",
+    "mmlu-08938",
+    "mmlu-09007",
+    "mmlu-09016",
+    "mmlu-09038",
+    "mmlu-09044",
+    "mmlu-09064",
+    "mmlu-09075",
+    "mmlu-09086",
+    "mmlu-09105",
+    "mmlu-09125",
+    "mmlu-09189",
+    "mmlu-09195",
+    "mmlu-09197",
+    "mmlu-09224",
+    "mmlu-09260",
+    "mmlu-09292",
+    "mmlu-09295",
+    "mmlu-09333",
+    "mmlu-09355"
+  ],
   "manual_fixes_applied": [
-    "mmlu-02286"
+    "mmlu-02286 question",
+    "mmlu-02286 choices.0",
+    "mmlu-02286 choices.1",
+    "mmlu-02286 choices.2",
+    "mmlu-02286 choices.3"
   ]
 }
