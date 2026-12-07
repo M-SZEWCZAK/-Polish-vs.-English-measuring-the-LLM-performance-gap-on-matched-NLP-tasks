@@ -604,7 +604,7 @@ qwen3-1.7b,pl,boolq-00585,false,False,false,True,True
 qwen3-1.7b,pl,boolq-00606,true,True,true,True,True
 qwen3-1.7b,pl,boolq-00610,true,True,true,True,True
 qwen3-1.7b,pl,boolq-00626,true,True,true,True,True
-qwen3-1.7b,pl,boolq-00633,false,True,true,True,False
+qwen3-1.7b,pl,boolq-00633,false,False,false,True,True
 qwen3-1.7b,pl,boolq-00634,false,True,true,True,False
 qwen3-1.7b,pl,boolq-00636,true,True,true,True,True
 qwen3-1.7b,pl,boolq-00644,false,False,false,True,True
@@ -615,7 +615,7 @@ qwen3-1.7b,pl,boolq-00653,false,True,true,True,False
 qwen3-1.7b,pl,boolq-00655,true,False,false,True,False
 qwen3-1.7b,pl,boolq-00661,true,False,false,True,False
 qwen3-1.7b,pl,boolq-00665,false,False,false,True,True
-qwen3-1.7b,pl,boolq-00666,true,True,true,True,True
+qwen3-1.7b,pl,boolq-00666,true,False,false,True,False
 qwen3-1.7b,pl,boolq-00669,true,True,true,True,True
 qwen3-1.7b,pl,boolq-00674,false,False,false,True,True
 qwen3-1.7b,pl,boolq-00676,false,True,true,True,False
@@ -713,7 +713,7 @@ qwen3-1.7b,pl,boolq-01226,false,False,false,True,True
 qwen3-1.7b,pl,boolq-01228,false,True,true,True,False
 qwen3-1.7b,pl,boolq-01239,false,False,false,True,True
 qwen3-1.7b,pl,boolq-01250,true,False,false,True,False
-qwen3-1.7b,pl,boolq-01259,true,False,false,True,False
+qwen3-1.7b,pl,boolq-01259,true,True,true,True,True
 qwen3-1.7b,pl,boolq-01262,true,False,false,True,False
 qwen3-1.7b,pl,boolq-01276,true,False,false,True,False
 qwen3-1.7b,pl,boolq-01284,false,True,true,True,False
@@ -766,7 +766,7 @@ qwen3-1.7b,pl,boolq-01643,true,True,true,True,True
 qwen3-1.7b,pl,boolq-01649,true,False,false,True,False
 qwen3-1.7b,pl,boolq-01653,false,False,false,True,True
 qwen3-1.7b,pl,boolq-01664,true,False,false,True,False
-qwen3-1.7b,pl,boolq-01667,true,True,true,True,True
+qwen3-1.7b,pl,boolq-01667,true,False,false,True,False
 qwen3-1.7b,pl,boolq-01683,false,False,false,True,True
 qwen3-1.7b,pl,boolq-01686,false,True,true,True,False
 qwen3-1.7b,pl,boolq-01688,true,True,true,True,True
@@ -1604,7 +1604,7 @@ bielik-1.5b,pl,boolq-00585,false,True,true,True,False
 bielik-1.5b,pl,boolq-00606,true,True,true,True,True
 bielik-1.5b,pl,boolq-00610,true,True,true,True,True
 bielik-1.5b,pl,boolq-00626,true,False,false,True,False
-bielik-1.5b,pl,boolq-00633,false,True,true,True,False
+bielik-1.5b,pl,boolq-00633,false,False,false,True,True
 bielik-1.5b,pl,boolq-00634,false,False,false,True,True
 bielik-1.5b,pl,boolq-00636,true,False,false,True,False
 bielik-1.5b,pl,boolq-00644,false,False,false,True,True
@@ -1713,7 +1713,7 @@ bielik-1.5b,pl,boolq-01226,false,False,false,True,True
 bielik-1.5b,pl,boolq-01228,false,True,true,True,False
 bielik-1.5b,pl,boolq-01239,false,False,false,True,True
 bielik-1.5b,pl,boolq-01250,true,True,true,True,True
-bielik-1.5b,pl,boolq-01259,true,False,false,True,False
+bielik-1.5b,pl,boolq-01259,true,True,true,True,True
 bielik-1.5b,pl,boolq-01262,true,False,false,True,False
 bielik-1.5b,pl,boolq-01276,true,True,true,True,True
 bielik-1.5b,pl,boolq-01284,false,False,false,True,True

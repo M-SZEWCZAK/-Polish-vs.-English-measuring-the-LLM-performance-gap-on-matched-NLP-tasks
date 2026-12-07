@@ -29,13 +29,13 @@
       0.076,
       0.164
     ],
-    "mcnemar_p": 0.0,
+    "mcnemar_p": 1.84e-07,
     "en_only_correct": 94,
     "pl_only_correct": 34,
     "yes_rate_en": 0.832,
     "yes_rate_pl": 0.848,
     "vocabulary_coverage_en": 0.9349,
-    "vocabulary_coverage_pl": 0.1818,
+    "vocabulary_coverage_pl": 0.182,
     "acc_en_no_shared_passage": 0.6528,
     "acc_pl_no_shared_passage": 0.5694,
     "n_no_shared_passage": 360
