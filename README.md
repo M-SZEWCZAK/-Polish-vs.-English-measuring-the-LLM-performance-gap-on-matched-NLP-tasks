@@ -69,8 +69,8 @@ Works on Windows, macOS, Linux and WSL. No GPU is needed.
 1. Install **git** and **uv** (https://docs.astral.sh/uv/getting-started/installation/).
 2. Clone the repository and create the environment:
    ```bash
-   git clone "-Polish-vs.-English-measuring-the-LLM-performance-gap-on-matched-NLP-tasks"
-   cd "-Polish-vs.-English-measuring-the-LLM-performance-gap-on-matched-NLP-tasks/pl-en-gap"
+   git clone https://github.com/M-SZEWCZAK/-Polish-vs.-English-measuring-the-LLM-performance-gap-on-matched-NLP-tasks.git
+   cd ./-Polish-vs.-English-measuring-the-LLM-performance-gap-on-matched-NLP-tasks/pl-en-gap
    uv sync
    ```
    `uv sync` installs Python 3.12 and the exact package versions from `uv.lock` into `pl-en-gap/.venv`,
